@@ -1,11 +1,11 @@
 import { missingRequiredAnswers, requiredAnswersMessage } from "./patientIntake";
 
-const COMPLETE = { nationality: "Indian", sexAtBirth: "female", genderIdentity: "woman", smoking: "never", alcohol: "never" } as const;
+const COMPLETE = { nationality: "Indian", genderIdentity: "female", smoking: "never", alcohol: "never" } as const;
 
 describe("patientIntake", () => {
   it("lists every required answer when nothing was given", () => {
-    expect(missingRequiredAnswers(undefined)).toEqual(["Nationality", "Sex at birth", "Gender identity", "Smoking history", "Alcohol use"]);
-    expect(missingRequiredAnswers({})).toHaveLength(5);
+    expect(missingRequiredAnswers(undefined)).toEqual(["Nationality", "Gender", "Smoking history", "Alcohol use"]);
+    expect(missingRequiredAnswers({})).toHaveLength(4);
   });
 
   it("is satisfied by a complete set, and says nothing", () => {
@@ -23,6 +23,6 @@ describe("patientIntake", () => {
   });
 
   it("counts an explicit 'prefer not to say' as an answer", () => {
-    expect(missingRequiredAnswers({ ...COMPLETE, sexAtBirth: "prefer_not_to_say", genderIdentity: "prefer_not_to_say" })).toEqual([]);
+    expect(missingRequiredAnswers({ ...COMPLETE, genderIdentity: "prefer_not_to_say" })).toEqual([]);
   });
 });

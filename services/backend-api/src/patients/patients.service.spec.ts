@@ -5,8 +5,7 @@ import { PatientsService } from "./patients.service";
 
 const REQUIRED_ANSWERS = {
   nationality: "Indian",
-  sexAtBirth: "female" as const,
-  genderIdentity: "woman" as const,
+  genderIdentity: "female" as const,
   smoking: "never" as const,
   alcohol: "never" as const,
 };
@@ -149,7 +148,7 @@ describe("PatientsService.create - intake", () => {
 });
 
 describe("PatientsService.create - required answers and registrar", () => {
-  it.each(["nationality", "sexAtBirth", "genderIdentity", "smoking", "alcohol"] as const)("refuses a patient with no %s", async (field) => {
+  it.each(["nationality", "genderIdentity", "smoking", "alcohol"] as const)("refuses a patient with no %s", async (field) => {
     const { service, prisma } = setup();
     const { [field]: _dropped, ...rest } = REQUIRED_ANSWERS;
     await expect(service.create({ ...input, intake: rest as never }, "clin1")).rejects.toThrow(new RegExp(`intake\\.${field}`));
@@ -158,22 +157,22 @@ describe("PatientsService.create - required answers and registrar", () => {
 
   it("refuses a patient with no intake at all, naming every missing answer", async () => {
     const { service } = setup();
-    await expect(service.create({ name: "Ben", dateOfBirth: "1990-01-01" }, "clin1")).rejects.toThrow(/nationality.*sexAtBirth.*genderIdentity.*smoking.*alcohol/);
+    await expect(service.create({ name: "Ben", dateOfBirth: "1990-01-01" }, "clin1")).rejects.toThrow(/nationality.*genderIdentity.*smoking.*alcohol/);
   });
 
-  it("accepts 'prefer not to say' as an answer to sex at birth and gender identity", async () => {
+  it("accepts 'prefer not to say' as an answer to gender identity", async () => {
     const { service } = setup();
     const created = await service.create(
-      { ...input, intake: { ...REQUIRED_ANSWERS, sexAtBirth: "prefer_not_to_say", genderIdentity: "prefer_not_to_say" } },
+      { ...input, intake: { ...REQUIRED_ANSWERS, genderIdentity: "prefer_not_to_say" } },
       "clin1"
     );
-    expect(created.intake).toMatchObject({ sexAtBirth: "prefer_not_to_say", genderIdentity: "prefer_not_to_say" });
+    expect(created.intake).toMatchObject({ genderIdentity: "prefer_not_to_say" });
   });
 
   it.each([
     ["blank nationality", { nationality: "  " }],
     ["nationality too long", { nationality: "x".repeat(101) }],
-    ["unknown sex at birth", { sexAtBirth: "unknown" }],
+    ["retired gender value", { genderIdentity: "woman" }],
     ["unknown gender identity", { genderIdentity: "x" }],
   ])("rejects %s", async (_label, bad) => {
     const { service } = setup();

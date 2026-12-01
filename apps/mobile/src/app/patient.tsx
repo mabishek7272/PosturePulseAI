@@ -9,7 +9,6 @@ import {
   PatientRecord,
   PhysicalActivityLevel,
   searchPatients,
-  SexAtBirth,
   Smoking,
 } from "../api/patients";
 import { ApiError } from "../api/http";
@@ -236,7 +235,6 @@ function NewPatientForm({
 
   // Required answers: registration is refused without them (an explicit "prefer not to say" counts).
   const [nationality, setNationality] = useState("");
-  const [sexAtBirth, setSexAtBirth] = useState<SexAtBirth | undefined>();
   const [genderIdentity, setGenderIdentity] = useState<GenderIdentity | undefined>();
 
   // The rest of the clinical intake is optional, documentary context only. Shown
@@ -255,7 +253,6 @@ function NewPatientForm({
   function buildIntake(): PatientIntake | undefined {
     const intake: PatientIntake = {};
     if (nationality.trim()) intake.nationality = nationality.trim();
-    if (sexAtBirth) intake.sexAtBirth = sexAtBirth;
     if (genderIdentity) intake.genderIdentity = genderIdentity;
     const height = Number(heightCm);
     const weight = Number(weightKg);
@@ -281,7 +278,7 @@ function NewPatientForm({
     // Checked client-side so the clinician sees the problem immediately; the
     // server enforces the same rule and is the final authority on it.
     if (!ISO_DATE.test(dob)) {
-      setLocalError("Choose the date of birth from the calendar.");
+      setLocalError("Enter a valid date of birth (day, month, year).");
       return;
     }
     const intake = buildIntake();
@@ -317,25 +314,11 @@ function NewPatientForm({
         onChangeText={setNationality}
       />
 
-      <Text style={styles.fieldLabel}>Sex at birth</Text>
-      <ChipRow<SexAtBirth>
+      <Text style={styles.fieldLabel}>Gender</Text>
+      <ChipRow<GenderIdentity>
         options={[
           { value: "female", label: "Female" },
           { value: "male", label: "Male" },
-          { value: "intersex", label: "Intersex" },
-          { value: "prefer_not_to_say", label: "Prefer not to say" },
-        ]}
-        value={sexAtBirth}
-        onChange={setSexAtBirth}
-      />
-
-      <Text style={styles.fieldLabel}>Gender identity</Text>
-      <ChipRow<GenderIdentity>
-        options={[
-          { value: "woman", label: "Woman" },
-          { value: "man", label: "Man" },
-          { value: "non_binary", label: "Non-binary" },
-          { value: "other", label: "Other" },
           { value: "prefer_not_to_say", label: "Prefer not to say" },
         ]}
         value={genderIdentity}

@@ -168,7 +168,7 @@ describe("api client - patient register", () => {
       name: "Ann Lee",
       dateOfBirth: "1980-02-03",
       contact: "ann@example.org",
-      intake: { nationality: "Indian", sexAtBirth: "female" as const, genderIdentity: "woman" as const, smoking: "never" as const, alcohol: "never" as const },
+      intake: { nationality: "Indian", genderIdentity: "female" as const, smoking: "never" as const, alcohol: "never" as const },
     };
     await createPatient(input);
     expect(fetch).toHaveBeenCalledWith("http://localhost:3000/patients", postInit(input));

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { CliniciansModule } from "../clinicians/clinicians.module";
 import { PrismaService } from "../common/prisma.service";
 import { PatientCrypto } from "../patients/patient-crypto";
 import { ConsentSignaturesService } from "./consent-signatures.service";
@@ -6,6 +7,7 @@ import { ConsentController } from "./consent.controller";
 import { ConsentService } from "./consent.service";
 
 @Module({
+  imports: [CliniciansModule],
   controllers: [ConsentController],
   providers: [
     ConsentService,

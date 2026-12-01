@@ -24,10 +24,10 @@ export interface ConsentRecord {
   revokedAt?: string | null;
   withdrawalRequestedAt?: string | null;
   /**
-   * Optional. The patient's and the supervising clinician's handwritten signatures, captured on the clinic device before the first recording. Stored encrypted server-side; never returned by the unauthenticated consent routes.
+   * Optional. The supervising clinician's handwritten signature (their saved profile signature) and, only when the clinic requires it, the patient's, captured on the clinic device before the first recording. Stored encrypted server-side; never returned by the unauthenticated consent routes.
    */
   signatures?: {
-    subject: {
+    subject?: {
       /**
        * The strokes as one SVG path string (M/L/Q/l commands and numbers only), in signature-pad pixels.
        */

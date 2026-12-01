@@ -207,3 +207,55 @@ export function useArJigCapturePref(): [boolean, (value: boolean) => void] {
   }, []);
   return [value, set];
 }
+
+// ---- Patient signature on the consent screen ----
+//
+// OFF by default. When a clinic switches it on, the consent screen shows a patient
+// signature pad and recording cannot start without it. The clinician's own signature
+// is never asked here: it is drawn once in Doctor profile and reused as the template.
+
+const REQUIRE_PATIENT_SIGNATURE_KEY = "pp.pref.requirePatientSignature";
+const patientSignatureListeners = new Set<Listener>();
+
+/** Read the persisted preference (default OFF). Never throws. */
+export async function readRequirePatientSignaturePref(): Promise<boolean> {
+  try {
+    return parseBoolPref(await SecureStore.getItemAsync(REQUIRE_PATIENT_SIGNATURE_KEY), false);
+  } catch {
+    return false;
+  }
+}
+
+export async function writeRequirePatientSignaturePref(value: boolean): Promise<void> {
+  try {
+    await SecureStore.setItemAsync(REQUIRE_PATIENT_SIGNATURE_KEY, serialiseBoolPref(value));
+  } catch {
+    // Storage unavailable: the in-memory value still applies for this run.
+  }
+  patientSignatureListeners.forEach((l) => l(value));
+}
+
+/** `[value, setValue, loaded]` - consent waits for `loaded` so it never flashes a pad it then removes. */
+export function useRequirePatientSignaturePref(): [boolean, (value: boolean) => void, boolean] {
+  const [value, setValue] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    readRequirePatientSignaturePref().then((v) => {
+      if (!cancelled) {
+        setValue(v);
+        setLoaded(true);
+      }
+    });
+    patientSignatureListeners.add(setValue);
+    return () => {
+      cancelled = true;
+      patientSignatureListeners.delete(setValue);
+    };
+  }, []);
+  const set = useCallback((next: boolean) => {
+    setValue(next);
+    void writeRequirePatientSignaturePref(next);
+  }, []);
+  return [value, set, loaded];
+}

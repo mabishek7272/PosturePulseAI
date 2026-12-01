@@ -34,12 +34,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const ANSWERS = { nationality: "Indian", sexAtBirth: "female", genderIdentity: "woman", smoking: "never", alcohol: "never" };
+const ANSWERS = { nationality: "Indian", genderIdentity: "female", smoking: "never", alcohol: "never" };
 
 async function answerRequired(form: HTMLElement) {
   await userEvent.type(within(form).getByLabelText("Nationality"), "Indian");
-  await userEvent.selectOptions(within(form).getByLabelText("Sex at birth"), "female");
-  await userEvent.selectOptions(within(form).getByLabelText("Gender identity"), "woman");
+  await userEvent.selectOptions(within(form).getByLabelText("Gender"), "female");
   await userEvent.selectOptions(within(form).getByLabelText("Smoking"), "never");
   await userEvent.selectOptions(within(form).getByLabelText("Alcohol"), "never");
 }
@@ -102,8 +101,7 @@ describe("PatientRegisterPage", () => {
     await userEvent.type(within(form).getByLabelText("Name"), "Cy Dee");
     await userEvent.type(within(form).getByLabelText("Date of birth"), "1990-01-01");
     await userEvent.type(within(form).getByLabelText("Nationality"), "Indian");
-    await userEvent.selectOptions(within(form).getByLabelText("Sex at birth"), "female");
-    await userEvent.selectOptions(within(form).getByLabelText("Gender identity"), "woman");
+    await userEvent.selectOptions(within(form).getByLabelText("Gender"), "female");
     await userEvent.selectOptions(within(form).getByLabelText("Smoking"), "never");
     // Alcohol still unanswered.
     expect(within(form).getByRole("button", { name: "Add patient" })).toBeDisabled();

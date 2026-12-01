@@ -27,7 +27,8 @@ function setup(row: Record<string, unknown> | null = { id: "c1", subjectPseudoId
     },
   };
   const crypto = new PatientCrypto(randomBytes(32).toString("base64"));
-  return { service: new ConsentSignaturesService(prisma as never, crypto), store, prisma };
+  const profiles = { signerSnapshot: jest.fn().mockResolvedValue({ signature: { width: 300, height: 150, paths: ["M10 10L40 30", "M12 40L60 20"] } }) };
+  return { service: new ConsentSignaturesService(prisma as never, crypto, profiles as never), store, prisma, profiles };
 }
 
 describe("ConsentSignaturesService", () => {
@@ -38,8 +39,23 @@ describe("ConsentSignaturesService", () => {
     expect(String(store!.signaturesEnc)).toMatch(/^v1\./);
     expect(String(store!.signaturesEnc)).not.toContain(PATH);
     const back = await service.get("c1");
-    expect(back.subject.svgPath).toBe(PATH);
+    expect(back.subject?.svgPath).toBe(PATH);
     expect(back.clinician).toMatchObject({ svgPath: PATH, clinicianId: "clin-7" });
+  });
+
+  it("uses the clinician's saved profile signature when none is drawn, and needs no patient signature", async () => {
+    const { service, profiles } = setup();
+    await service.attach("c1", {}, "clin-7");
+    expect(profiles.signerSnapshot).toHaveBeenCalledWith("clin-7");
+    const back = await service.get("c1");
+    expect(back.subject).toBeUndefined();
+    expect(back.clinician).toMatchObject({ svgPath: "M10 10L40 30 M12 40L60 20", clinicianId: "clin-7" });
+  });
+
+  it("refuses to sign when the clinician has no complete profile", async () => {
+    const { service, profiles } = setup();
+    profiles.signerSnapshot.mockRejectedValue(new ConflictException("Complete your doctor profile first."));
+    await expect(service.attach("c1", {}, "clin-7")).rejects.toThrow(ConflictException);
   });
 
   it("is write-once", async () => {

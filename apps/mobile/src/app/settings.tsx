@@ -17,7 +17,7 @@ import {
 } from "../components/profileIcons";
 import { initialsOf, usernameFromToken } from "../lib/homeData";
 import ARJigModule from "../../modules/ar-jig";
-import { useArJigCapturePref, useCaptureGuidancePref, useHapticFeedbackPref, useSkeletonOverlayPref } from "../settings/prefs";
+import { useArJigCapturePref, useCaptureGuidancePref, useHapticFeedbackPref, useRequirePatientSignaturePref, useSkeletonOverlayPref } from "../settings/prefs";
 import { colors } from "../theme/colors";
 import { shadows } from "../theme/shadows";
 import { type } from "../theme/typography";
@@ -37,6 +37,7 @@ export default function SettingsScreen() {
   const [skeleton, setSkeleton] = useSkeletonOverlayPref();
   const [guidance, setGuidance] = useCaptureGuidancePref();
   const [haptic, setHaptic] = useHapticFeedbackPref();
+  const [patientSignature, setPatientSignature] = useRequirePatientSignaturePref();
   const [arJig, setArJig] = useArJigCapturePref();
   // The row is shown disabled rather than hidden on a device without ARKit
   // world tracking, so it is clear the setting exists and why it cannot be used
@@ -112,7 +113,8 @@ export default function SettingsScreen() {
 
         <Text style={styles.section}>ACCOUNT</Text>
         <Group>
-          <Row Icon={PrivacyIcon} label="Doctor profile" caption="Name, licence number and signature" onPress={() => router.push("/doctor-profile")} chevron />
+          <Row Icon={PrivacyIcon} label="Require patient signature" caption="Off: consent needs only the tick-box. On: the patient also signs before recording." value={patientSignature} onChange={setPatientSignature} />
+          <Row Icon={PrivacyIcon} label="Doctor profile" caption="Name, licence number and your saved signature" onPress={() => router.push("/doctor-profile")} chevron />
           <Row Icon={PrivacyIcon} label="Privacy & data retention" caption="Coming soon" disabled chevron />
           <Divider />
           <Row Icon={LockDeviceIcon} label="Lock device" caption="Signs out and ends this session" onPress={lockDevice} chevron />

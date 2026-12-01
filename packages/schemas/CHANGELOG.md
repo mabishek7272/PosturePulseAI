@@ -326,3 +326,9 @@ behind a flag and emits no metric until a clinical lead signs it off).
 `signOff.signerSnapshot` (optional): the signing clinician's name, specialty, licence
 number and drawn signature, frozen at sign-off and covered by `contentSha256`. Optional
 so reports released before it existed remain valid.
+
+## consent-record v0 - 2026-12-01 (additive, no version bump)
+
+`signatures.subject` is no longer required: the patient's signature is collected only when the clinic
+turns that requirement on (off by default). `signatures.clinician` stays required and now carries the
+clinician's saved profile signature. Records signed earlier (both present) remain valid.

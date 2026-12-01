@@ -304,13 +304,12 @@ export interface PatientRecord {
   createdAt?: string;
 }
 
-export type SexAtBirth = "female" | "male" | "intersex" | "prefer_not_to_say";
-export type GenderIdentity = "woman" | "man" | "non_binary" | "other" | "prefer_not_to_say";
+/** Older records may hold sexAtBirth and retired gender values; new registrations use these three. */
+export type GenderIdentity = "female" | "male" | "prefer_not_to_say";
 
 /** Mirrors services/backend-api PatientIntake. The first five are required when registering. */
 export interface PatientIntake {
   nationality?: string;
-  sexAtBirth?: SexAtBirth;
   genderIdentity?: GenderIdentity;
   smoking?: "never" | "former" | "current";
   alcohol?: "never" | "occasional" | "regular";

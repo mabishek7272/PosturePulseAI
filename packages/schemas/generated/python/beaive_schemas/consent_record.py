@@ -41,13 +41,13 @@ class Clinician(BaseModel):
 
 class Signatures(BaseModel):
     """
-    Optional. The patient's and the supervising clinician's handwritten signatures, captured on the clinic device before the first recording. Stored encrypted server-side; never returned by the unauthenticated consent routes.
+    Optional. The supervising clinician's handwritten signature (their saved profile signature) and, only when the clinic requires it, the patient's, captured on the clinic device before the first recording. Stored encrypted server-side; never returned by the unauthenticated consent routes.
     """
 
     model_config = ConfigDict(
         extra='forbid',
     )
-    subject: Subject
+    subject: Subject | None = None
     clinician: Clinician
 
 
@@ -67,7 +67,7 @@ class ConsentRecord(BaseModel):
     withdrawalRequestedAt: AwareDatetime | None = None
     signatures: Signatures | None = Field(
         None,
-        description="Optional. The patient's and the supervising clinician's handwritten signatures, captured on the clinic device before the first recording. Stored encrypted server-side; never returned by the unauthenticated consent routes.",
+        description="Optional. The supervising clinician's handwritten signature (their saved profile signature) and, only when the clinic requires it, the patient's, captured on the clinic device before the first recording. Stored encrypted server-side; never returned by the unauthenticated consent routes.",
     )
 
 

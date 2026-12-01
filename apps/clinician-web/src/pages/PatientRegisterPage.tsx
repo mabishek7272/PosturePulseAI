@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { createPatient, erasePatient, listPatientSessions, searchPatients } from "../api/client";
-import type { GenderIdentity, NewPatient, PatientRecord, SessionRecord, SexAtBirth } from "../api/types";
+import type { GenderIdentity, NewPatient, PatientRecord, SessionRecord } from "../api/types";
 import { SafetyStateBadge } from "../components/SafetyStateBadge";
 import "./patients.css";
 
@@ -122,13 +122,12 @@ export function PatientRegisterPage() {
 function NewPatientForm({ onCreated }: { onCreated: (patient: PatientRecord) => void }) {
   const ids = {
     name: useId(), dob: useId(), contact: useId(), heading: useId(),
-    nationality: useId(), sex: useId(), gender: useId(), smoking: useId(), alcohol: useId(),
+    nationality: useId(), gender: useId(), smoking: useId(), alcohol: useId(),
   };
   const [name, setName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [contact, setContact] = useState("");
   const [nationality, setNationality] = useState("");
-  const [sexAtBirth, setSexAtBirth] = useState("");
   const [genderIdentity, setGenderIdentity] = useState("");
   const [smoking, setSmoking] = useState("");
   const [alcohol, setAlcohol] = useState("");
@@ -137,7 +136,7 @@ function NewPatientForm({ onCreated }: { onCreated: (patient: PatientRecord) => 
   const inFlight = useRef(false);
 
   // The server refuses a registration without these answers; the form asks for them up front.
-  const answered = nationality.trim() !== "" && sexAtBirth !== "" && genderIdentity !== "" && smoking !== "" && alcohol !== "";
+  const answered = nationality.trim() !== "" && genderIdentity !== "" && smoking !== "" && alcohol !== "";
   const today = new Date().toISOString().slice(0, 10);
   const canSubmit = name.trim() !== "" && dateOfBirth !== "" && answered && !saving;
 
@@ -152,7 +151,6 @@ function NewPatientForm({ onCreated }: { onCreated: (patient: PatientRecord) => 
       dateOfBirth,
       intake: {
         nationality: nationality.trim(),
-        sexAtBirth: sexAtBirth as SexAtBirth,
         genderIdentity: genderIdentity as GenderIdentity,
         smoking: smoking as "never" | "former" | "current",
         alcohol: alcohol as "never" | "occasional" | "regular",
@@ -165,7 +163,6 @@ function NewPatientForm({ onCreated }: { onCreated: (patient: PatientRecord) => 
       setDateOfBirth("");
       setContact("");
       setNationality("");
-      setSexAtBirth("");
       setGenderIdentity("");
       setSmoking("");
       setAlcohol("");
@@ -209,21 +206,11 @@ function NewPatientForm({ onCreated }: { onCreated: (patient: PatientRecord) => 
         autoComplete="off"
         required
       />
-      <label htmlFor={ids.sex}>Sex at birth</label>
-      <select id={ids.sex} className="patients-input" value={sexAtBirth} onChange={(e) => setSexAtBirth(e.target.value)} required>
+      <label htmlFor={ids.gender}>Gender</label>
+      <select id={ids.gender} className="patients-input" value={genderIdentity} onChange={(e) => setGenderIdentity(e.target.value)} required>
         <option value="">Select...</option>
         <option value="female">Female</option>
         <option value="male">Male</option>
-        <option value="intersex">Intersex</option>
-        <option value="prefer_not_to_say">Prefer not to say</option>
-      </select>
-      <label htmlFor={ids.gender}>Gender identity</label>
-      <select id={ids.gender} className="patients-input" value={genderIdentity} onChange={(e) => setGenderIdentity(e.target.value)} required>
-        <option value="">Select...</option>
-        <option value="woman">Woman</option>
-        <option value="man">Man</option>
-        <option value="non_binary">Non-binary</option>
-        <option value="other">Other</option>
         <option value="prefer_not_to_say">Prefer not to say</option>
       </select>
       <label htmlFor={ids.smoking}>Smoking</label>

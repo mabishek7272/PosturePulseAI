@@ -20,6 +20,7 @@ import { MAX_CONTENT_WIDTH, useResponsive } from "../components/Screen";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { SignaturePad } from "../components/SignaturePad";
 import { initialsOf } from "../lib/homeData";
+import { useRequirePatientSignaturePref } from "../settings/prefs";
 import { hasMinimumInk, serialiseSignature, type Stroke } from "../lib/signature";
 import { colors } from "../theme/colors";
 import { radii } from "../theme/radii";
@@ -39,10 +40,11 @@ export default function ConsentScreen() {
   const [busy, setBusy] = useState(false);
   const [attested, setAttested] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
-  const [clinicianStrokes, setClinicianStrokes] = useState<Stroke[]>([]);
   const [drawing, setDrawing] = useState(false);
-  // Both signatures are mandatory before any recording can start.
-  const canSubmit = attested && hasMinimumInk(strokes) && hasMinimumInk(clinicianStrokes);
+  // The patient signs only when the clinic turned that on in Settings (off by default). The
+  // clinician never signs here: the server attaches the signature saved in their Doctor profile.
+  const [patientSignatureRequired, , prefLoaded] = useRequirePatientSignaturePref();
+  const canSubmit = prefLoaded && attested && (!patientSignatureRequired || hasMinimumInk(strokes));
   const [error, setError] = useState<string | null>(null);
   // Held across retries so a mid-flow failure resumes the same visit instead of
   // creating a second consent record and session. A new visit is a new screen
@@ -75,7 +77,7 @@ export default function ConsentScreen() {
           try {
             await signConsentRecord(
               consentRecordIdRef.current,
-              { subjectSvgPath: serialiseSignature(strokes), clinicianSvgPath: serialiseSignature(clinicianStrokes) },
+              patientSignatureRequired ? { subjectSvgPath: serialiseSignature(strokes) } : {},
               token,
             );
           } catch (err) {
@@ -158,26 +160,27 @@ export default function ConsentScreen() {
           <Text style={styles.attestText}>I have read the above to the patient and they consent to this assessment.</Text>
         </Pressable>
 
-        <View style={styles.sigWrap}>
-          <Text style={styles.sigLabel}>Patient signature</Text>
-          <SignaturePad strokes={strokes} onChange={setStrokes} onDrawingChange={(d) => setDrawing(d)} disabled={busy || signedRef.current} />
-        </View>
-
-        <View style={styles.sigWrap}>
-          <Text style={styles.sigLabel}>Clinician signature</Text>
-          <SignaturePad strokes={clinicianStrokes} onChange={setClinicianStrokes} onDrawingChange={(d) => setDrawing(d)} disabled={busy || signedRef.current} />
+        {patientSignatureRequired ? (
+          <View style={styles.sigWrap}>
+            <Text style={styles.sigLabel}>Patient signature</Text>
+            <SignaturePad strokes={strokes} onChange={setStrokes} onDrawingChange={(d) => setDrawing(d)} disabled={busy || signedRef.current} />
+            <Text style={styles.sigCaption}>
+              Required by this clinic's setting. Stored encrypted with this consent record on the clinic server and
+              shown on the exported report. Your own signature is added automatically from your Doctor profile.
+            </Text>
+          </View>
+        ) : (
           <Text style={styles.sigCaption}>
-            Both signatures are required before recording. They are stored encrypted with this consent record on the
-            clinic server and appear on the exported report.
+            Your saved signature from Doctor profile is added to this consent automatically.
           </Text>
-        </View>
+        )}
 
         {error && <Text style={styles.error}>{error}</Text>}
       </ScrollView>
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 14 }]}>
         <View style={[column, { paddingHorizontal: gutter - 2 }]}>
-          <PrimaryButton label="Record consent & start capture" onPress={agree} loading={busy} disabled={busy || !canSubmit} accessibilityLabel={canSubmit ? undefined : "Record consent and start capture. Unavailable until the attestation is ticked and both the patient and the clinician have signed."} />
+          <PrimaryButton label="Record consent & start capture" onPress={agree} loading={busy} disabled={busy || !canSubmit} accessibilityLabel={canSubmit ? undefined : "Record consent and start capture. Unavailable until the attestation is ticked, and the patient has signed if that is required in Settings."} />
         </View>
       </View>
     </View>

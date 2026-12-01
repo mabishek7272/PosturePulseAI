@@ -1,177 +1,135 @@
-import { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  MONTH_NAMES, WEEKDAY_LABELS, birthYears, formatLongDate, isFutureDate, monthGrid, parseIsoDate, shiftMonth,
-  toIsoDate, todayYmd,
-} from "../lib/calendar";
+import { useRef, useState, type ComponentRef } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
+import { daysInMonth, isFutureDate, toIsoDate, todayYmd } from "../lib/calendar";
 import { colors } from "../theme/colors";
 
 type Props = {
-  /** ISO "YYYY-MM-DD", or "" when nothing is chosen. */
+  /** ISO "YYYY-MM-DD", or "" when nothing valid is entered. */
   value: string;
   onChange: (iso: string) => void;
   label?: string;
-  placeholder?: string;
   disabled?: boolean;
 };
 
+const MIN_YEAR = 1900;
+
+/** Why the three boxes do not make a date yet, or null when they do (or are still being typed). */
+export function dateEntryProblem(day: string, month: string, year: string): string | null {
+  if (day === "" || month === "" || year.length < 4) return null;
+  const d = Number(day);
+  const m = Number(month);
+  const y = Number(year);
+  if (m < 1 || m > 12) return "Month must be 01 to 12.";
+  if (y < MIN_YEAR) return `Year must be ${MIN_YEAR} or later.`;
+  if (d < 1 || d > daysInMonth(y, m)) return "That day does not exist in this month.";
+  if (isFutureDate({ year: y, month: m, day: d })) return "Date of birth cannot be in the future.";
+  return null;
+}
+
 /**
- * A calendar for picking a date of birth: month grid with previous/next, and a
- * year list for jumping decades (a birth date is rarely near today). Future days
- * are disabled. Pure JS - no native module, so it ships over the air.
+ * Date of birth as three separate boxes - DD, MM, YYYY - that jump to the next box as
+ * digits are typed. Faster than scrolling a calendar back through decades. The
+ * parent only ever receives a real, non-future ISO date, or "" while it is incomplete.
+ * Pure JS - no native module, so it ships over the air.
  */
-export function DatePickerField({ value, onChange, label = "Date of birth", placeholder = "Select date", disabled }: Props) {
-  const selected = parseIsoDate(value);
-  const [open, setOpen] = useState(false);
-  const [yearMode, setYearMode] = useState(false);
-  const today = todayYmd();
-  const [view, setView] = useState({ year: selected?.year ?? today.year - 30, month: selected?.month ?? today.month });
+export function DatePickerField({ value, onChange, label = "Date of birth", disabled }: Props) {
+  const initial = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const [day, setDay] = useState(initial?.[3] ?? "");
+  const [month, setMonth] = useState(initial?.[2] ?? "");
+  const [year, setYear] = useState(initial?.[1] ?? "");
+  const monthRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const yearRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const weeks = useMemo(() => monthGrid(view.year, view.month), [view.year, view.month]);
-  const years = useMemo(() => birthYears(), []);
-  const atLatestMonth = view.year === today.year && view.month === today.month;
-
-  function pick(day: number) {
-    const candidate = { year: view.year, month: view.month, day };
-    if (isFutureDate(candidate)) return;
-    onChange(toIsoDate(candidate));
-    setOpen(false);
-    setYearMode(false);
+  function emit(d: string, m: string, y: string) {
+    if (d !== "" && m !== "" && y.length === 4 && dateEntryProblem(d, m, y) === null) {
+      onChange(toIsoDate({ year: Number(y), month: Number(m), day: Number(d) }));
+    } else {
+      onChange("");
+    }
   }
 
+  const digits = (text: string, max: number) => text.replace(/\D/g, "").slice(0, max);
+  const problem = dateEntryProblem(day, month, year);
+  const today = todayYmd();
+
   return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={selected ? `${label}: ${formatLongDate(value)}. Change` : `${label}. Open calendar`}
-        disabled={disabled}
-        onPress={() => setOpen((o) => !o)}
-        style={[styles.field, open && styles.fieldOpen]}
-      >
-        <Text style={selected ? styles.value : styles.placeholder}>{selected ? formatLongDate(value) : placeholder}</Text>
-        <Text style={styles.chev}>{open ? "▲" : "▼"}</Text>
-      </Pressable>
-
-      {open && (
-        <View style={styles.panel}>
-          <View style={styles.header}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Previous month"
-              onPress={() => setView((v) => shiftMonth(v.year, v.month, -1))}
-              hitSlop={10}
-              style={styles.nav}
-            >
-              <Text style={styles.navText}>‹</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${MONTH_NAMES[view.month - 1]} ${view.year}. Choose year`}
-              onPress={() => setYearMode((m) => !m)}
-              hitSlop={8}
-            >
-              <Text style={styles.title}>{MONTH_NAMES[view.month - 1]} {view.year} {yearMode ? "▲" : "▼"}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Next month"
-              accessibilityState={{ disabled: atLatestMonth }}
-              disabled={atLatestMonth}
-              onPress={() => setView((v) => shiftMonth(v.year, v.month, 1))}
-              hitSlop={10}
-              style={[styles.nav, atLatestMonth && styles.navOff]}
-            >
-              <Text style={styles.navText}>›</Text>
-            </Pressable>
-          </View>
-
-          {yearMode ? (
-            <FlatList
-              data={years}
-              keyExtractor={(y) => String(y)}
-              numColumns={4}
-              style={styles.years}
-              initialScrollIndex={Math.max(0, years.indexOf(view.year))}
-              getItemLayout={(_, index) => ({ length: 40, offset: 40 * Math.floor(index / 4), index })}
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Year ${item}`}
-                  onPress={() => {
-                    setView((v) => ({ year: item, month: item === today.year ? Math.min(v.month, today.month) : v.month }));
-                    setYearMode(false);
-                  }}
-                  style={[styles.year, item === view.year && styles.yearOn]}
-                >
-                  <Text style={[styles.yearText, item === view.year && styles.yearTextOn]}>{item}</Text>
-                </Pressable>
-              )}
-            />
-          ) : (
-            <View>
-              <View style={styles.weekRow}>
-                {WEEKDAY_LABELS.map((w) => (
-                  <Text key={w} style={styles.weekday}>{w}</Text>
-                ))}
-              </View>
-              {weeks.map((week, wi) => (
-                <View key={wi} style={styles.weekRow}>
-                  {week.map((day, di) => {
-                    if (day === null) return <View key={di} style={styles.cell} />;
-                    const future = isFutureDate({ year: view.year, month: view.month, day });
-                    const on = selected?.year === view.year && selected.month === view.month && selected.day === day;
-                    return (
-                      <Pressable
-                        key={di}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${day} ${MONTH_NAMES[view.month - 1]} ${view.year}`}
-                        accessibilityState={{ disabled: future, selected: on }}
-                        disabled={future}
-                        onPress={() => pick(day)}
-                        style={[styles.cell, styles.day, on && styles.dayOn]}
-                      >
-                        <Text style={[styles.dayText, future && styles.dayOff, on && styles.dayTextOn]}>{day}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
+    <View style={styles.wrap}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.row}>
+        <TextInput
+          style={[styles.box, styles.small, problem && styles.boxBad]}
+          accessibilityLabel={`${label}: day`}
+          placeholder="DD"
+          placeholderTextColor={colors.textFaint}
+          keyboardType="number-pad"
+          maxLength={2}
+          editable={!disabled}
+          value={day}
+          onChangeText={(t) => {
+            const next = digits(t, 2);
+            setDay(next);
+            emit(next, month, year);
+            // A first digit of 4-9 cannot start a two-digit day, so move on straight away.
+            if (next.length === 2 || (next.length === 1 && Number(next) > 3)) monthRef.current?.focus();
+          }}
+        />
+        <Text style={styles.sep}>/</Text>
+        <TextInput
+          ref={monthRef}
+          style={[styles.box, styles.small, problem && styles.boxBad]}
+          accessibilityLabel={`${label}: month`}
+          placeholder="MM"
+          placeholderTextColor={colors.textFaint}
+          keyboardType="number-pad"
+          maxLength={2}
+          editable={!disabled}
+          value={month}
+          onChangeText={(t) => {
+            const next = digits(t, 2);
+            setMonth(next);
+            emit(day, next, year);
+            if (next.length === 2 || (next.length === 1 && Number(next) > 1)) yearRef.current?.focus();
+          }}
+        />
+        <Text style={styles.sep}>/</Text>
+        <TextInput
+          ref={yearRef}
+          style={[styles.box, styles.wide, problem && styles.boxBad]}
+          accessibilityLabel={`${label}: year`}
+          placeholder="YYYY"
+          placeholderTextColor={colors.textFaint}
+          keyboardType="number-pad"
+          maxLength={4}
+          editable={!disabled}
+          value={year}
+          onChangeText={(t) => {
+            const next = digits(t, 4);
+            setYear(next);
+            emit(day, month, next);
+          }}
+        />
+      </View>
+      {problem ? (
+        <Text style={styles.problem}>{problem}</Text>
+      ) : (
+        <Text style={styles.hint}>Day / month / year, for example 07 / 03 / {today.year - 30}</Text>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: {
+  wrap: { marginBottom: 10 },
+  label: { color: colors.textSecondary, fontSize: 12, fontWeight: "600", marginBottom: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  box: {
     height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white,
-    paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10,
+    textAlign: "center", color: colors.text, fontSize: 16, fontWeight: "600",
   },
-  fieldOpen: { borderColor: colors.accent400 },
-  value: { color: colors.text, fontSize: 14 },
-  placeholder: { color: colors.textFaint, fontSize: 14 },
-  chev: { color: colors.textFaint, fontSize: 10 },
-  panel: {
-    borderRadius: 14, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, padding: 10, marginBottom: 10,
-  },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  nav: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.bgTint },
-  navOff: { opacity: 0.35 },
-  navText: { color: colors.accent700, fontSize: 22, lineHeight: 24, fontWeight: "600" },
-  title: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  weekRow: { flexDirection: "row" },
-  weekday: { flex: 1, textAlign: "center", color: colors.textFaint, fontSize: 11, fontWeight: "600", paddingVertical: 4 },
-  cell: { flex: 1, aspectRatio: 1, maxHeight: 40, alignItems: "center", justifyContent: "center" },
-  day: { borderRadius: 20 },
-  dayOn: { backgroundColor: colors.accent700 },
-  dayText: { color: colors.text, fontSize: 13 },
-  dayOff: { color: colors.textDisabled },
-  dayTextOn: { color: colors.white, fontWeight: "700" },
-  years: { maxHeight: 200 },
-  year: { flex: 1, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 10, margin: 2 },
-  yearOn: { backgroundColor: colors.accent700 },
-  yearText: { color: colors.text, fontSize: 13 },
-  yearTextOn: { color: colors.white, fontWeight: "700" },
+  boxBad: { borderColor: "#c0392b" },
+  small: { width: 62 },
+  wide: { width: 92 },
+  sep: { color: colors.textFaint, fontSize: 18 },
+  hint: { color: colors.textFaint, fontSize: 11.5, marginTop: 5 },
+  problem: { color: "#c0392b", fontSize: 12, marginTop: 5 },
 });

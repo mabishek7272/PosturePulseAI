@@ -43,7 +43,7 @@ export function createConsentRecord(subjectPseudoId: string): Promise<{ id: stri
  */
 export function signConsentRecord(
   consentRecordId: string,
-  signatures: { subjectSvgPath: string; clinicianSvgPath: string },
+  signatures: { subjectSvgPath?: string; clinicianSvgPath?: string },
   token: string,
 ): Promise<{ consentRecordId: string; signedAt: string }> {
   return request(`/consent-records/${encodeURIComponent(consentRecordId)}/signatures`, {
@@ -57,7 +57,7 @@ export function signConsentRecord(
 export function getConsentSignatures(
   consentRecordId: string,
   token: string,
-): Promise<{ subject: { svgPath: string; signedAt: string }; clinician: { svgPath: string; signedAt: string; clinicianId: string } }> {
+): Promise<{ subject?: { svgPath: string; signedAt: string }; clinician: { svgPath: string; signedAt: string; clinicianId: string } }> {
   return request(`/consent-records/${encodeURIComponent(consentRecordId)}/signatures`, { token });
 }
 

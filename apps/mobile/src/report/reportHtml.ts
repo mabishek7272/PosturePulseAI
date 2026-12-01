@@ -12,7 +12,7 @@ export interface ReportPdfInput {
   /** ISO time the session was created. */
   scannedAt: string | null;
   results: MetricResult[];
-  signatures: { subject: SignatureMark; clinician: SignatureMark } | null;
+  signatures: { subject?: SignatureMark; clinician: SignatureMark } | null;
   /** ISO time the PDF was produced. */
   producedAt: string;
   appVersion: string;
@@ -86,7 +86,7 @@ export function buildReportHtml(input: ReportPdfInput): string {
   const measured = input.results.filter((r) => r.estimate).length;
   const sigBlock = input.signatures
     ? `<div class="sigs">
-        <div class="sigbox"><div class="siglabel">Patient</div>${signatureSvg(input.signatures.subject.svgPath)}<div class="sub">Signed ${escapeHtml(formatDate(input.signatures.subject.signedAt))}</div></div>
+        ${input.signatures.subject ? `<div class="sigbox"><div class="siglabel">Patient</div>${signatureSvg(input.signatures.subject.svgPath)}<div class="sub">Signed ${escapeHtml(formatDate(input.signatures.subject.signedAt))}</div></div>` : ""}
         <div class="sigbox"><div class="siglabel">Clinician</div>${signatureSvg(input.signatures.clinician.svgPath)}<div class="sub">Signed ${escapeHtml(formatDate(input.signatures.clinician.signedAt))}</div></div>
       </div>`
     : `<p class="muted">No consent signatures are on record for this scan (it was taken before signatures were captured).</p>`;

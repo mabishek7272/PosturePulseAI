@@ -1,21 +1,24 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../common/prisma.service";
 import { getValidator } from "../common/schema-registry";
+import { ClinicianProfileService } from "../clinicians/clinician-profile.service";
 import { PatientCrypto } from "../patients/patient-crypto";
 
 export interface SignaturesInput {
-  subjectSvgPath: string;
-  clinicianSvgPath: string;
+  /** Only sent when the clinic requires the patient's signature (a setting on the device, off by default). */
+  subjectSvgPath?: string;
+  /** Normally omitted: the clinician's saved profile signature is used as the template. */
+  clinicianSvgPath?: string;
 }
 
 export interface ConsentSignatures {
-  subject: { svgPath: string; signedAt: string };
+  subject?: { svgPath: string; signedAt: string };
   clinician: { svgPath: string; signedAt: string; clinicianId: string };
 }
 
 /**
- * Patient and clinician signatures on a consent record, captured on the clinic
- * device before the first recording.
+ * Clinician signature (from their profile) and, when required, the patient's, on a
+ * consent record, captured on the clinic device before the first recording.
  *
  * - Sealed with the patient-register key (AES-256-GCM, field-bound), because a
  *   handwritten signature identifies a person as much as a name does (ADR-017).
@@ -29,7 +32,8 @@ export interface ConsentSignatures {
 export class ConsentSignaturesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly crypto: PatientCrypto
+    private readonly crypto: PatientCrypto,
+    private readonly profiles: ClinicianProfileService
   ) {}
 
   async attach(consentRecordId: string, input: SignaturesInput, clinicianId: string): Promise<{ consentRecordId: string; signedAt: string }> {
@@ -39,9 +43,15 @@ export class ConsentSignaturesService {
     if (record.signaturesEnc) throw new ConflictException("This consent record is already signed.");
 
     const signedAt = new Date().toISOString();
+    // The clinician signs once, in their profile; that drawing is the template for every consent.
+    // An explicit drawing (older app builds) still wins; with neither, the profile must be completed first.
+    let clinicianPath = input?.clinicianSvgPath;
+    if (clinicianPath === undefined || clinicianPath === "") {
+      clinicianPath = (await this.profiles.signerSnapshot(clinicianId)).signature.paths.join(" ");
+    }
     const signatures: ConsentSignatures = {
-      subject: { svgPath: String(input?.subjectSvgPath ?? ""), signedAt },
-      clinician: { svgPath: String(input?.clinicianSvgPath ?? ""), signedAt, clinicianId },
+      ...(input?.subjectSvgPath === undefined ? {} : { subject: { svgPath: String(input.subjectSvgPath), signedAt } }),
+      clinician: { svgPath: String(clinicianPath), signedAt, clinicianId },
     };
     // Validated as part of the whole record, so the schema is the one contract.
     const candidate = {

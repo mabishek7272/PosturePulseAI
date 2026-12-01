@@ -11,11 +11,13 @@ const SMOKING_VALUES = ["never", "former", "current"] as const;
 const ALCOHOL_VALUES = ["never", "occasional", "regular"] as const;
 const ACTIVITY_VALUES = ["sedentary", "light", "moderate", "active"] as const;
 const SEX_AT_BIRTH_VALUES = ["female", "male", "intersex", "prefer_not_to_say"] as const;
-const GENDER_IDENTITY_VALUES = ["woman", "man", "non_binary", "other", "prefer_not_to_say"] as const;
+// New registrations choose from these three. Records saved before 2026-12-01 may hold the older
+// values (woman / man / non_binary / other, and sexAtBirth); they are only ever read, never re-validated.
+const GENDER_IDENTITY_VALUES = ["female", "male", "prefer_not_to_say"] as const;
 const MAX_NATIONALITY_CHARS = 100;
 
 /** Answers the clinician must give when registering a patient (an explicit "prefer not to say" counts as an answer). */
-export const REQUIRED_INTAKE_FIELDS = ["nationality", "sexAtBirth", "genderIdentity", "smoking", "alcohol"] as const;
+export const REQUIRED_INTAKE_FIELDS = ["nationality", "genderIdentity", "smoking", "alcohol"] as const;
 
 export type SexAtBirth = (typeof SEX_AT_BIRTH_VALUES)[number];
 export type GenderIdentity = (typeof GENDER_IDENTITY_VALUES)[number];

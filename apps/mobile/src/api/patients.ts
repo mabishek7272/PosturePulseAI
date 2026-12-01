@@ -1,7 +1,7 @@
 import { request } from "./http";
 
-export type SexAtBirth = "female" | "male" | "intersex" | "prefer_not_to_say";
-export type GenderIdentity = "woman" | "man" | "non_binary" | "other" | "prefer_not_to_say";
+/** Older records may hold sexAtBirth and the retired gender values (woman / man / non_binary / other); new ones use these three. */
+export type GenderIdentity = "female" | "male" | "prefer_not_to_say";
 export type Smoking = "never" | "former" | "current";
 export type Alcohol = "never" | "occasional" | "regular";
 export type PhysicalActivityLevel = "sedentary" | "light" | "moderate" | "active";
@@ -17,7 +17,6 @@ export type PhysicalActivityLevel = "sedentary" | "light" | "moderate" | "active
 export interface PatientIntake {
   /** Required when registering a new patient (older records may lack it). */
   nationality?: string;
-  sexAtBirth?: SexAtBirth;
   genderIdentity?: GenderIdentity;
   heightCm?: number;
   weightKg?: number;
