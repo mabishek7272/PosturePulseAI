@@ -1,5 +1,5 @@
 import {
-  birthYears, compareYmd, daysInMonth, firstWeekdayMondayFirst, formatLongDate, isFutureDate, isLeapYear,
+  birthYears, clampBirthDate, compareYmd, daysInMonth, firstWeekdayMondayFirst, formatLongDate, isFutureDate, isLeapYear,
   monthGrid, parseIsoDate, shiftMonth, toIsoDate, todayYmd,
 } from "./calendar";
 
@@ -74,5 +74,17 @@ describe("calendar", () => {
   it("formats a long date for display and leaves bad input alone", () => {
     expect(formatLongDate("1984-03-07")).toBe("7 March 1984");
     expect(formatLongDate("nonsense")).toBe("nonsense");
+  });
+});
+
+describe("clampBirthDate", () => {
+  const now = new Date(2026, 11, 2); // 2 Dec 2026
+  it("cuts the day to the month's length", () => {
+    expect(clampBirthDate({ year: 1990, month: 4, day: 31 }, now)).toEqual({ year: 1990, month: 4, day: 30 });
+    expect(clampBirthDate({ year: 1999, month: 2, day: 29 }, now)).toEqual({ year: 1999, month: 2, day: 28 });
+    expect(clampBirthDate({ year: 2000, month: 2, day: 29 }, now)).toEqual({ year: 2000, month: 2, day: 29 });
+  });
+  it("rolls a future date back to today", () => {
+    expect(clampBirthDate({ year: 2026, month: 12, day: 25 }, now)).toEqual({ year: 2026, month: 12, day: 2 });
   });
 });

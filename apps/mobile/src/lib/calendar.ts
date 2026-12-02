@@ -91,3 +91,13 @@ export function formatLongDate(value: string): string {
   const d = parseIsoDate(value);
   return d ? `${d.day} ${MONTH_NAMES[d.month - 1]} ${d.year}` : value;
 }
+
+/**
+ * Keeps a wheel selection a real birth date: the day is cut to the month's length
+ * (31 -> 30 in April, 29 Feb -> 28 in a non-leap year) and a future date rolls back to today.
+ */
+export function clampBirthDate(date: YMD, now: Date = new Date()): YMD {
+  const day = Math.min(date.day, daysInMonth(date.year, date.month));
+  const clamped = { year: date.year, month: date.month, day };
+  return isFutureDate(clamped, now) ? todayYmd(now) : clamped;
+}

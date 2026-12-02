@@ -278,7 +278,7 @@ function NewPatientForm({
     // Checked client-side so the clinician sees the problem immediately; the
     // server enforces the same rule and is the final authority on it.
     if (!ISO_DATE.test(dob)) {
-      setLocalError("Enter a valid date of birth (day, month, year).");
+      setLocalError("Choose the date of birth (day, month, year) and tap Done.");
       return;
     }
     const intake = buildIntake();
